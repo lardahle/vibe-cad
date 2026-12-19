@@ -55,10 +55,10 @@ manufacturing services.
 
 ## Reference material
 
-`reference/nz-hardware-template/` (optional git submodule) has a phase-gated
-hardware design template for KiCad-based projects. Link to it when relevant
-but do not copy its GPL-3.0 / CC BY 4.0 content into this repo's MIT-licensed
-files.
+`reference/nz-hardware-template/` (optional, cloned during setup) has a
+phase-gated hardware design template for KiCad-based projects. Link to it when
+relevant but do not copy its GPL-3.0 / CC BY 4.0 content into this repo's
+MIT-licensed files.
 
 ## What NOT to do
 

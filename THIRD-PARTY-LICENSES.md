@@ -34,13 +34,13 @@ Each component retains its original license.
 - **Source**: https://github.com/fingerskier/build123d-claude-plugin
 - **Last updated**: June 2026
 
-## NielsonZoltan/ai-hardware-design-template (optional git submodule)
+## NielsonZoltan/ai-hardware-design-template (optional clone)
 
 - **What**: Phase-gated hardware design template with KiCad integration
 - **Author**: Nielson Zoltan LLC
 - **License**: GPL-3.0-or-later (code), CC BY 4.0 (documentation)
 - **Source**: https://github.com/NielsonZoltan/ai-hardware-design-template
-- **Included as**: Git submodule at `reference/nz-hardware-template/`
-- **Note**: The GPL-3.0 license applies only to the submodule's contents.
+- **Included as**: Optional clone at `reference/nz-hardware-template/` (gitignored)
+- **Note**: The GPL-3.0 license applies only to the cloned contents.
   It does not extend to the rest of this repository, which is MIT-licensed.
-  Do not copy GPL-3.0-licensed code from the submodule into MIT-licensed files.
+  Do not copy GPL-3.0-licensed code from the clone into MIT-licensed files.
