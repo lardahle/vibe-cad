@@ -35,8 +35,9 @@ Help the user design 3D-printable parts by describing them in plain language.
 
 - Save models to `models/` and exports to `models/output/`.
 - Default formats: STL (universal) and 3MF (preserves units and metadata).
-- Build volume is printer-dependent. If the user hasn't said which printer they
-  have, ask. Common Bambu Lab beds: 256 x 256 x 256 mm (A1/P1/X1 series).
+- Build volume: **330 × 320 × 325 mm** (Bambu Lab H3C). The H3C has a 9-tool
+  changer — multi-material prints are available if the user has loaded multiple
+  filaments.
 
 ## PCBA ideas
 
