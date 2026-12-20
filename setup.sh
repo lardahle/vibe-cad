@@ -41,7 +41,13 @@ if [ ! -d "$VENV_DIR" ]; then
     uv venv "$VENV_DIR" --python 3.12
 fi
 uv pip install --python "$VENV_DIR/bin/python" build123d-mcp
-b123d_version=$("$VENV_DIR/bin/python" -c "import build123d_mcp; print(build123d_mcp.__version__)" 2>/dev/null || echo "unknown")
+b123d_version=$("$VENV_DIR/bin/python" -c "
+try:
+    from importlib.metadata import version
+    print(version('build123d-mcp'))
+except Exception:
+    print('unknown')
+" 2>/dev/null)
 say "  build123d-mcp $b123d_version installed in $VENV_DIR"
 
 # --- Register build123d-mcp as a project-scoped MCP server ---
