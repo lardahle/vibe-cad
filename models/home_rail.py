@@ -69,6 +69,12 @@ dip_c = (19.0, -28.0)   # centre of the dip, out from the plate and up
 arch_ch = 2.4
 ball_r = 12.5
 ball_c = (48.0, -44.0)
+# round ball: a separate part that glues onto a post, so no flat shows
+round_reach = 42.0      # back plate to the end of the arch, where the dip ends
+round_z = -47.0
+round_seat = 8.5        # ball centre to the face that meets the arch; prints on it
+pin = (9.0, 9.0)        # square post, side and length
+pin_clear = 0.15
 
 # shelf
 cheek_t = 6.0
@@ -243,17 +249,37 @@ def bracket(through):
     return cut_dock_face(p)
 
 
-def hook():
+def arch_part(reach):
     b = back_y()
-    arch = make_face(Polyline((b - 3, arch_top), (b + arch_reach, arch_top),
-                              (b + arch_reach, arch_low[1]), (b - 3, arch_low[0]), close=True))
+    slope = (arch_low[1] - arch_low[0]) / arch_reach
+    arch = make_face(Polyline((b - 3, arch_top), (b + reach, arch_top),
+                              (b + reach, arch_low[0] + slope * reach), (b - 3, arch_low[0]), close=True))
     arch -= Pos(b + dip_c[0], dip_c[1]) * Circle(dip_r)
-    # the ball gets a flat level with the plate's side, which is what sits on the bed,
-    # and a tiny one on top so the mesh has no pinched point there
-    ball = Pos(0, b + ball_c[0], ball_c[1]) * Rotation(0, 90, 0) * Sphere(ball_r)
-    lo, hi = -key_w / 2, ball_r - 0.2
-    ball &= Pos((lo + hi) / 2, b + ball_c[0], ball_c[1]) * Box(hi - lo, 3 * ball_r, 3 * ball_r)
-    return prism(back_plate(hook_plate_z), key_w) + prism(arch, key_w, arch_ch) + ball + key()
+    return prism(back_plate(hook_plate_z), key_w) + prism(arch, key_w, arch_ch) + key()
+
+
+def hook():
+    """One piece. The ball has a flat on each side, level with the arch."""
+    ball = Pos(0, back_y() + ball_c[0], ball_c[1]) * Rotation(0, 90, 0) * Sphere(ball_r)
+    ball &= Pos(0, back_y() + ball_c[0], ball_c[1]) * Box(key_w, 3 * ball_r, 3 * ball_r)
+    return arch_part(arch_reach) + ball
+
+
+def round_hook():
+    """Arch with a square post for the round ball."""
+    a, ln = pin
+    post = Pos(0, back_y() + round_reach + ln / 2 - 0.5, round_z) * Box(a, ln + 1, a)
+    post = chamfer(post.faces().sort_by(Axis.Y)[-1].edges(), 0.8)
+    return arch_part(round_reach) + Pos(-(key_w - a) / 2, 0, 0) * post
+
+
+def round_ball():
+    a, ln = pin[0] + 2 * pin_clear, pin[1] + 0.5
+    face = back_y() + round_reach
+    ball = Pos(0, face + round_seat, round_z) * Rotation(-90, 0, 0) * Sphere(ball_r)
+    lo, hi = face, face + round_seat + ball_r - 0.1
+    ball &= Pos(0, (lo + hi) / 2, round_z) * Box(3 * ball_r, hi - lo, 3 * ball_r)
+    return ball - Pos(-(key_w - pin[0]) / 2, face + ln / 2, round_z) * Box(a, ln, a)
 
 
 def shelf_y0():
@@ -368,10 +394,18 @@ def build():
     }
 
 
+def round_ball_option():
+    """Use these two, glued together, in place of each coat_hook."""
+    return {
+        "coat_hook_arch": (round_hook(), flat, 8),
+        "coat_hook_ball": (round_ball(), lambda p: bed(Rotation(90, 0, 0) * p), 8),
+    }
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "models/output/home_rail")
     out.mkdir(parents=True, exist_ok=True)
-    for name, (part, orient, qty) in build().items():
+    for name, (part, orient, qty) in {**build(), **round_ball_option()}.items():
         p = orient(part)
         s = p.bounding_box().size
         print(f"{name:16s} x{qty}  {s.X:6.1f} x {s.Y:6.1f} x {s.Z:6.1f}  "
