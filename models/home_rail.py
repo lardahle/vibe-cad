@@ -1,8 +1,9 @@
-"""Home rail: an original wall rail on two wooden dowels, with lift-on attachments.
+"""Home rail: an original modular wall rail on two wooden dowels.
 
-Every attachment drops over both dowels on two open saddles. The upper dowel
-carries the weight and the lower one stops it swinging or tipping. It lifts off
-by hand and slides anywhere between the brackets.
+Docks drop over both dowels and slide anywhere along them. The wall brackets
+carry the same dock face. Every attachment has the same key on its back: push it
+into the dock's upper window and drop it about 10 mm, and a tongue locks behind
+the dock face while a peg below stops it twisting. Lift to remove.
 
 Axes as installed: X along the rail, Y out from the wall (wall is Y = 0),
 Z up, with the upper dowel axis at Z = 0. All dimensions in mm.
@@ -16,7 +17,7 @@ from build123d import *
 
 # ---------------------------------------------------------------- parameters
 dowel_d = 19.05         # measured dowel diameter (3/4 in); change this to refit all
-dowel_pitch = 64.0      # upper to lower dowel, centre to centre
+dowel_pitch = 68.0      # upper to lower dowel, centre to centre
 cup_clear = 0.35        # radial clearance, dowel in wall bracket
 saddle_clear = 0.5      # radial clearance, dowel in attachment saddle
 standoff = 21.0         # wall to dowel axis
@@ -26,47 +27,59 @@ blend = 5.0             # radius that fills inside corners
 
 # wall brackets
 plate_t = 6.0
-ring_t = 5.5
-screw_out = 27.0        # screw centres beyond the outer dowel axes
-plate_out = 38.0        # plate ends beyond the outer dowel axes
+screw_out = 29.0        # screw centres beyond the outer dowel axes
+plate_out = 39.0        # plate ends beyond the outer dowel axes
 screw_d = 5.4           # clearance for a #10 screw
 head_d = 11.0           # countersunk head
 head_depth = 3.0
-end_w = 24.0
 end_cap = 4.0           # closed end of the cup
-mid_w = 20.0
 
-# saddle shared by all attachments
-saddle_t = 7.0
+# dock: saddles over the dowels, with the face that takes the key
+dock_w = 32.0
+saddle_t = 7.0          # also the thickness of the dock face
 back_leg = 6.0          # how far the rear legs drop below the dowel axes
 lower_gap = 1.5         # extra room above the lower dowel, so the upper one carries
+face_bottom = -82.0
+
+# key: shared by every attachment. Tune key_clear if the fit is loose or tight.
+key_w = 18.0
+key_clear = 0.3         # each side, key to window
+key_seat = -34.0        # the neck rests here, on the lower edge of the window
+key_neck = 8.0
+key_drop = 9.0          # how far the tongue hangs behind the face
+key_t = 6.5             # tongue thickness
+key_wedge = (0.15, 0.7)  # gap behind the face at the root and at the tip
+key_lift = 9.4          # lift needed to free the tongue
+peg_z = (-76.0, -69.0)
+peg_l = 4.0
+back_t = 7.0            # attachment back plate
+back_gap = 0.2          # back plate to dock face
+back_top = -14.0
 
 # hook
-hook_w = 18.0
-hook_z = -62.0          # centre of the hook bowl
+hook_z = -66.0          # centre of the hook bowl
 hook_r = 15.0           # inside radius of the hook
-hook_t = 8.0
+hook_t = 7.0             # same as the back plate, so the bowl runs straight into it
 hook_rise = 16.0
 hook_lean = 18.0        # degrees the tip leans outward
 
 # shelf
-cheek_w = 10.0
-cheek_t = 7.0
+cheek_t = 6.0
 cheek_low_z = -80.0     # where the brace meets the spine
 tray_w = 230.0
 tray_d = 105.0
 tray_t = 3.2
 tray_rim = 9.0
 tray_wall = 2.4
-tray_gap = 5.5          # tray to saddle front, clears the inside corner blend
-shelf_z = -20.0         # underside of the tray
+tray_gap = 1.0          # tray to dock face
+shelf_z = -18.0         # underside of the tray
 cheek_span = 150.0      # centre to centre
 tab_l = 14.0
 tab_clear = 0.3
 tab_inset = 22.0        # tab centre from the front and back of the tray
 
 # sunglasses rack
-rack_w = 60.0
+rack_w = 50.0           # the key sits flush with one side so it prints without support
 rack_t = 4.5
 rack_tiers = 3
 rack_first = 24.0       # stem face to first lip centre
@@ -76,8 +89,7 @@ rack_lip = 46.0
 rack_floor_z = -54.0    # floor centre at the first lip
 
 # bag dispenser
-clip_w = 12.0
-clip_span = 60.0
+clip_span = 46.0
 bin_w = 110.0
 bin_d = 82.0
 bin_h = 160.0
@@ -131,12 +143,58 @@ def spine_y():
     return standoff + saddle_ri
 
 
-def hang_profile(t, extra, spine_bottom):
-    """Spine with a saddle over each dowel, plus the attachment's own profile."""
+def face_y():
+    """Front of the dock face."""
+    return spine_y() + saddle_t
+
+
+def back_y():
+    """Front of an attachment's back plate."""
+    return face_y() + back_gap + back_t
+
+
+def key_profile():
+    y_b, y_f = spine_y(), face_y()
+    root, tip = key_wedge
+    y_o = y_b - root - key_t
+    z_t, z_s, z_e = key_seat + key_neck, key_seat, key_seat - key_drop
+    tongue = make_face(Polyline(
+        (y_o, z_t - 2), (y_o + 2, z_t), (y_f + 1, z_t), (y_f + 1, z_s), (y_b - root, z_s),
+        (y_b - tip, z_e), (y_o + 1.5, z_e), (y_o, z_e + 1.5), close=True))
+    return tongue + box2(y_f - peg_l, y_f + 1, *peg_z)
+
+
+def key(x=0):
+    """The key as its own solid, so styling an attachment never alters the fit."""
+    return Pos(x, 0, 0) * prism(key_profile(), key_w, 0)
+
+
+def back_plate(bottom, top=back_top):
+    return box2(face_y() + back_gap, back_y(), bottom, top)
+
+
+def cut_dock_face(p):
+    """Windows for the key, plus the space the tongue needs behind the face."""
+    w = key_w + 2 * key_clear
+    y_b, y_f = spine_y(), face_y()
+    top = key_seat + key_neck + key_lift + 0.6
+    p -= Pos(0, (y_b + y_f) / 2, (key_seat + top) / 2) * Box(w, saddle_t + 1, top - key_seat)
+    y_o = y_b - key_wedge[0] - key_t - 0.6
+    z_e = key_seat - key_drop - 0.6
+    p -= Pos(0, (y_o + y_b) / 2, (z_e + top) / 2) * Box(w, y_b - y_o, top - z_e)
+    lo, hi = peg_z[0] - 0.4, peg_z[1] + key_lift + 0.6
+    d = peg_l + 0.5
+    p -= Pos(0, y_f - d / 2 + 0.5, (lo + hi) / 2) * Box(w, d + 1, hi - lo)
+    return p
+
+
+def dock_profile():
+    """Face plate with an open saddle over each dowel."""
+    t = saddle_t
     y_in = spine_y()
     y_mid = standoff - saddle_ri - t / 2          # rear leg centreline
     low = -dowel_pitch + lower_gap
-    body = box2(y_in, y_in + t, spine_bottom, 0) + extra
+    body = box2(y_in, y_in + t, face_bottom, 0)
     for z, leg_end in ((0, -back_leg), (low, -dowel_pitch - back_leg)):
         body += Pos(standoff, z) * Circle(saddle_ri + t) - box2(-60, 200, z - 60, z)
         body += box2(y_mid - t / 2, y_mid + t / 2, leg_end, z)
@@ -149,16 +207,22 @@ def hang_profile(t, extra, spine_bottom):
 
 
 # ----------------------------------------------------------------------- parts
-def bracket(w, through):
+def dock():
+    return cut_dock_face(prism(dock_profile(), dock_w))
+
+
+def bracket(through):
+    w = dock_w
     ri = dowel_d / 2 + cup_clear
-    ro = ri + ring_t
+    ro = saddle_ri + saddle_t     # same outline as the dock
     prof = box2(0, plate_t, -dowel_pitch - plate_out, plate_out)
     bore = None
     for z in (0, -dowel_pitch):
-        prof += Pos(standoff, z) * Circle(ro) + box2(0, standoff, z - ro * 0.62, z + ro * 0.62)
+        prof += Pos(standoff, z) * Circle(ro) + box2(0, standoff, z - ro * 0.4, z + ro * 0.4)
         hole = Pos(standoff, z) * Circle(ri)
         bore = hole if bore is None else bore + hole
-    p = prism(soften(prof, 4.0), w)
+    prof = soften(prof, 4.0) + box2(spine_y(), face_y(), face_bottom, 0)
+    p = prism(prof, w)
     depth = w if through else w - end_cap
     p -= extrude(Plane.YZ.offset(w / 2 - depth) * bore, depth, dir=(1, 0, 0))
     for z in (screw_out, -dowel_pitch - screw_out):
@@ -166,12 +230,11 @@ def bracket(w, through):
         p -= extrude(axis * Circle(screw_d / 2), plate_t)
         p -= Plane((0, plate_t - head_depth / 2, z), z_dir=(0, 1, 0)) * Cone(
             screw_d / 2, head_d / 2, head_depth)
-    return p
+    return cut_dock_face(p)
 
 
 def hook():
-    y_out = standoff + saddle_ri + saddle_t
-    cy = y_out + hook_r
+    cy = back_y() + hook_r
     cz = hook_z
     r_mid = hook_r + hook_t / 2
     bowl = Pos(cy, cz) * Circle(hook_r + hook_t) - Pos(cy, cz) * Circle(hook_r)
@@ -180,11 +243,11 @@ def hook():
     start = (cy + r_mid, cz)
     tip = (start[0] + hook_rise * sin(a), cz + hook_rise * cos(a))
     extra = bowl + bar(start, tip, hook_t) + Pos(*tip) * Circle(hook_t * 0.68)
-    return prism(hang_profile(saddle_t, extra, cz), hook_w, 1.5)
+    return prism(back_plate(cz) + extra, key_w) + key()
 
 
 def shelf_y0():
-    return standoff + saddle_ri + saddle_t + tray_gap
+    return face_y() + tray_gap
 
 
 def tab_ys():
@@ -193,16 +256,16 @@ def tab_ys():
 
 
 def cheek():
-    y_in = standoff + saddle_ri
-    y_tip = shelf_y0() + tray_d - 8
     t = cheek_t
+    y_in = face_y() + back_gap
+    y_tip = shelf_y0() + tray_d - 8
     arm = box2(y_in, y_tip, shelf_z - t, shelf_z)
     brace = bar((y_in + t / 2, cheek_low_z), (y_tip - t / 2, shelf_z - t / 2), t)
     brace -= box2(-50, 300, shelf_z, 100)
-    prof = hang_profile(saddle_t, arm + brace, cheek_low_z)
+    prof = soften(back_plate(cheek_low_z, shelf_z) + arm + brace)
     for y in tab_ys():
         prof += box2(y - tab_l / 2, y + tab_l / 2, shelf_z - 1, shelf_z + tray_t - 0.4)
-    return prism(prof, cheek_w, 0.6)
+    return prism(prof, key_w, 0.6) + key()
 
 
 def tray():
@@ -214,13 +277,13 @@ def tray():
     p = chamfer(p.faces().sort_by(Axis.Z)[0].edges(), 0.8)
     for x in (-cheek_span / 2, cheek_span / 2):
         for y in tab_ys():
-            p -= Pos(x, y, shelf_z) * Box(cheek_w + 2 * tab_clear, tab_l + 2 * tab_clear, 3 * tray_t)
+            p -= Pos(x, y, shelf_z) * Box(key_w + 2 * tab_clear, tab_l + 2 * tab_clear, 3 * tray_t)
     return p
 
 
 def rack():
     t = rack_t
-    y_out = standoff + saddle_ri + t
+    y_out = back_y()
     prev = (y_out - t / 2, rack_floor_z + rack_drop * rack_first / rack_pitch)
     extra = None
     for i in range(rack_tiers):
@@ -229,21 +292,21 @@ def rack():
         piece = bar(prev, foot, t) + bar(foot, tip, t)
         extra = piece if extra is None else extra + piece
         prev = foot
-    return prism(hang_profile(t, extra, -dowel_pitch - back_leg), rack_w, 0.6)
+    body = prism(soften(back_plate(-80) + extra), rack_w, 0.6)
+    return body + key((key_w - rack_w) / 2)
 
 
 def clip():
-    y_out = standoff + saddle_ri + saddle_t
+    y_out = back_y()
     y_c = y_out + catch_gap
     catch = box2(y_out - 1, y_c + catch_t, catch_z - 5, catch_z)
     catch += box2(y_c, y_c + catch_t, catch_z - 5, catch_z + catch_h - catch_t / 2)
     catch += Pos(y_c + catch_t / 2, catch_z + catch_h - catch_t / 2) * Circle(catch_t / 2)
-    prof = hang_profile(saddle_t, box2(y_out - 2, y_out, -50, -40), -dowel_pitch - back_leg)
-    return prism(prof + catch, clip_w, 0.6)
+    return prism(back_plate(-80) + catch, key_w, 0.6) + key()
 
 
 def bag_bin():
-    y0 = standoff + saddle_ri + saddle_t + 0.2
+    y0 = back_y() + 0.2
     z0 = bin_top - bin_h
     c = Pos(0, y0 + bin_d / 2, z0)
     p = c * extrude(RectangleRounded(bin_w, bin_d, bin_r), bin_h)
@@ -259,7 +322,7 @@ def bag_bin():
     # openings in the back wall; their top edge hangs on the clip catches
     h = catch_h + 5 + 1.5
     for x in (-clip_span / 2, clip_span / 2):
-        p -= Pos(x, y0, catch_z - h / 2) * Box(clip_w + 2 * slot_clear, 6 * bin_wall, h)
+        p -= Pos(x, y0, catch_z - h / 2) * Box(key_w + 2 * slot_clear, 6 * bin_wall, h)
     return p
 
 
@@ -274,10 +337,18 @@ def bed(p):
     return Pos(-(b.min.X + b.max.X) / 2, -(b.min.Y + b.max.Y) / 2, -b.min.Z) * p
 
 
+def flat_flipped(p):
+    return bed(Rotation(0, 90, 0) * p)
+
+
 def build():
+    """Installed part, print orientation, quantity for two rails."""
+    end = bracket(False)      # cup opens towards +X, so it goes on the -X end
     return {
-        "end_bracket": (bracket(end_w, False), flat, 4),
-        "middle_bracket": (bracket(mid_w, True), flat, 2),
+        "end_bracket_a": (end, flat, 2),
+        "end_bracket_b": (mirror(end, Plane.YZ), flat_flipped, 2),
+        "middle_bracket": (bracket(True), flat, 2),
+        "dock": (dock(), flat, 7),
         "coat_hook": (hook(), flat, 8),
         "shelf_cheek": (cheek(), flat, 2),
         "shelf_tray": (tray(), bed, 1),
