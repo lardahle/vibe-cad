@@ -31,13 +31,27 @@ hardware design.
 - Windows: not yet supported by the setup script. text-to-cad has a PowerShell
   installer; build123d-mcp can be installed manually.
 
+## Supported printers
+
+| Printer | Build volume | Slice with | Send with |
+|---------|--------------|------------|-----------|
+| Prusa CORE One | 250 × 220 × 270 mm | PrusaSlicer | Prusa Connect, PrusaLink or USB drive |
+| Prusa MK4 | 250 × 210 × 220 mm | PrusaSlicer | Prusa Connect, PrusaLink or USB drive |
+| Bambu Lab H3C | 330 × 320 × 325 mm | OrcaSlicer | Bambu Connect |
+
+Tell Claude which one a part is for. If you don't, it keeps the part small
+enough to fit all three. To use another printer, add it to the table in
+`CLAUDE.md`.
+
 ## Prerequisites
 
 - **[Claude Code](https://claude.com/claude-code)** or another AI coding agent
 - **[uv](https://docs.astral.sh/uv/)** (the setup script installs it if
   missing)
+- **[PrusaSlicer](https://www.prusa3d.com/prusaslicer/)** — for slicing on
+  Prusa printers. Add your printer in the Configuration Wizard.
 - **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer/releases)** — for
-  slicing (text-to-cad's `print3d` skill drives it)
+  slicing on Bambu Lab printers (text-to-cad's `print3d` skill drives it)
 - **[Bambu Connect](https://wiki.bambulab.com/en/software/bambu-connect)** —
   for sending prints to Bambu Lab printers (optional, Windows/macOS)
 
@@ -66,8 +80,9 @@ After setup, open Claude Code in this directory and describe a part:
 1. **Describe** your part to Claude in plain language.
 2. Claude writes a **build123d script** (parametric Python CAD).
 3. The script exports **STL** or **3MF** to `models/output/`.
-4. **Slice** in OrcaSlicer with your printer's presets.
-5. **Print** via Bambu Connect or your printer's interface.
+4. **Slice** with your printer's presets, in PrusaSlicer (Prusa) or OrcaSlicer
+   (Bambu Lab).
+5. **Print** via Prusa Connect, Bambu Connect or your printer's interface.
 
 ## Project layout
 
@@ -78,6 +93,7 @@ vibe-cad/
 ├── models/                # Your models go here
 │   └── output/            # Exported STL/3MF files
 │       └── .gitkeep
+├── presets/               # Your exported slicer settings (optional, not committed)
 ├── pcba-ideas/            # Hardware ideas log
 │   ├── README.md
 │   └── LOG.md

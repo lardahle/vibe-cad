@@ -17,8 +17,12 @@ venv/
 # Optional reference clone
 reference/
 
+# Exported slicer settings (personal)
+presets/
+
 # Model outputs (kept locally, not committed)
 models/output/*.stl
 models/output/*.step
 models/output/*.stp
 models/output/*.3mf
+models/output/*.gcode
