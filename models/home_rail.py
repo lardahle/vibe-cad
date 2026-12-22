@@ -1,10 +1,11 @@
-"""Home rail: an original wall rail on a wooden dowel, with lift-on attachments.
+"""Home rail: an original wall rail on two wooden dowels, with lift-on attachments.
 
-Every attachment hangs over the dowel on an open saddle and rests a heel on the
-wall, so it lifts off by hand and slides anywhere along the rail.
+Every attachment drops over both dowels on two open saddles. The upper dowel
+carries the weight and the lower one stops it swinging or tipping. It lifts off
+by hand and slides anywhere between the brackets.
 
 Axes as installed: X along the rail, Y out from the wall (wall is Y = 0),
-Z up, with the dowel axis at Z = 0. All dimensions in mm.
+Z up, with the upper dowel axis at Z = 0. All dimensions in mm.
 Run: python home_rail.py [output_dir]
 """
 import sys
@@ -14,19 +15,20 @@ from pathlib import Path
 from build123d import *
 
 # ---------------------------------------------------------------- parameters
-dowel_d = 25.4          # measured dowel diameter (1 in); change this to refit all
+dowel_d = 19.05         # measured dowel diameter (3/4 in); change this to refit all
+dowel_pitch = 64.0      # upper to lower dowel, centre to centre
 cup_clear = 0.35        # radial clearance, dowel in wall bracket
-saddle_clear = 0.6      # radial clearance, dowel in attachment saddle
-standoff = 26.0         # wall to dowel axis
+saddle_clear = 0.5      # radial clearance, dowel in attachment saddle
+standoff = 21.0         # wall to dowel axis
 dowel_len = 914.4       # 36 in dowel, only used for the preview
 edge = 1.0              # chamfer on the flat faces
 blend = 5.0             # radius that fills inside corners
 
 # wall brackets
 plate_t = 6.0
-plate_half_h = 45.0
 ring_t = 5.5
-screw_z = 33.0          # screw centres above and below the dowel
+screw_out = 27.0        # screw centres beyond the outer dowel axes
+plate_out = 38.0        # plate ends beyond the outer dowel axes
 screw_d = 5.4           # clearance for a #10 screw
 head_d = 11.0           # countersunk head
 head_depth = 3.0
@@ -36,12 +38,12 @@ mid_w = 20.0
 
 # saddle shared by all attachments
 saddle_t = 7.0
-back_leg = 7.0          # how far the rear leg drops below the dowel axis
-heel_t = 9.0
+back_leg = 6.0          # how far the rear legs drop below the dowel axes
+lower_gap = 1.5         # extra room above the lower dowel, so the upper one carries
 
 # hook
 hook_w = 18.0
-hook_heel_z = -62.0
+hook_z = -62.0          # centre of the hook bowl
 hook_r = 15.0           # inside radius of the hook
 hook_t = 8.0
 hook_rise = 16.0
@@ -50,14 +52,14 @@ hook_lean = 18.0        # degrees the tip leans outward
 # shelf
 cheek_w = 10.0
 cheek_t = 7.0
-cheek_heel_z = -88.0
+cheek_low_z = -80.0     # where the brace meets the spine
 tray_w = 230.0
 tray_d = 105.0
 tray_t = 3.2
 tray_rim = 9.0
 tray_wall = 2.4
 tray_gap = 5.5          # tray to saddle front, clears the inside corner blend
-shelf_z = -24.0         # underside of the tray
+shelf_z = -20.0         # underside of the tray
 cheek_span = 150.0      # centre to centre
 tab_l = 14.0
 tab_clear = 0.3
@@ -76,7 +78,6 @@ rack_floor_z = -54.0    # floor centre at the first lip
 # bag dispenser
 clip_w = 12.0
 clip_span = 60.0
-clip_heel_z = -62.0
 bin_w = 110.0
 bin_d = 82.0
 bin_h = 160.0
@@ -125,45 +126,42 @@ def prism(profile, w, ch=edge):
     return chamfer(ends[0] + ends[-1], ch) if ch else part
 
 
-def saddle_cut():
-    return Pos(standoff, 0) * Circle(saddle_ri) + box2(
-        standoff - saddle_ri, standoff + saddle_ri, -200, 0)
+def spine_y():
+    """Inner face of the spine that runs down in front of the dowels."""
+    return standoff + saddle_ri
 
 
-def saddle(t=saddle_t):
-    """Outer body of the saddle; cut with saddle_cut() after blending."""
-    ro = saddle_ri + t
-    return Pos(standoff, 0) * Circle(ro), standoff + saddle_ri, standoff + ro
-
-
-def hang_profile(t, extra, stem_bottom, heel_z, heel_thick=heel_t):
-    """Saddle + stem + heel, plus the attachment's own profile."""
-    ro = saddle_ri + t
-    y_in, y_out = standoff + saddle_ri, standoff + saddle_ri + t
-    top = Pos(standoff, 0) * Circle(ro) - box2(-50, 200, -200, 0)
-    top -= Pos(standoff, 0) * Circle(saddle_ri)
-    back = box2(standoff - ro, standoff - saddle_ri, -back_leg, 0)
-    back += Pos(standoff - saddle_ri - t / 2, -back_leg) * Circle(t / 2)
-    stem = box2(y_in, y_out, stem_bottom, 0)
-    r = heel_thick / 2
-    heel = box2(0, y_out - r, heel_z - r, heel_z + r) + Pos(y_out - r, heel_z) * Circle(r)
-    lower = soften(stem + heel + extra)
-    return top + back + lower
+def hang_profile(t, extra, spine_bottom):
+    """Spine with a saddle over each dowel, plus the attachment's own profile."""
+    y_in = spine_y()
+    y_mid = standoff - saddle_ri - t / 2          # rear leg centreline
+    low = -dowel_pitch + lower_gap
+    body = box2(y_in, y_in + t, spine_bottom, 0) + extra
+    for z, leg_end in ((0, -back_leg), (low, -dowel_pitch - back_leg)):
+        body += Pos(standoff, z) * Circle(saddle_ri + t) - box2(-60, 200, z - 60, z)
+        body += box2(y_mid - t / 2, y_mid + t / 2, leg_end, z)
+        body += Pos(y_mid, leg_end) * Circle(t / 2)
+    body = soften(body)
+    for z, end in ((0, -back_leg - t), (low, -dowel_pitch - back_leg - t)):
+        body -= Pos(standoff, z) * Circle(saddle_ri)
+        body -= box2(standoff - saddle_ri, y_in, end, z)
+    return body
 
 
 # ----------------------------------------------------------------------- parts
 def bracket(w, through):
     ri = dowel_d / 2 + cup_clear
     ro = ri + ring_t
-    prof = box2(0, plate_t, -plate_half_h, plate_half_h)
-    prof += Pos(standoff, 0) * Circle(ro)
-    prof += box2(0, standoff, -ro * 0.62, ro * 0.62)
-    prof = soften(prof, 4.0)
-    p = prism(prof, w)
+    prof = box2(0, plate_t, -dowel_pitch - plate_out, plate_out)
+    bore = None
+    for z in (0, -dowel_pitch):
+        prof += Pos(standoff, z) * Circle(ro) + box2(0, standoff, z - ro * 0.62, z + ro * 0.62)
+        hole = Pos(standoff, z) * Circle(ri)
+        bore = hole if bore is None else bore + hole
+    p = prism(soften(prof, 4.0), w)
     depth = w if through else w - end_cap
-    bore = Plane.YZ.offset(w / 2 - depth) * (Pos(standoff, 0) * Circle(ri))
-    p -= extrude(bore, depth, dir=(1, 0, 0))
-    for z in (screw_z, -screw_z):
+    p -= extrude(Plane.YZ.offset(w / 2 - depth) * bore, depth, dir=(1, 0, 0))
+    for z in (screw_out, -dowel_pitch - screw_out):
         axis = Plane((0, 0, z), z_dir=(0, 1, 0))
         p -= extrude(axis * Circle(screw_d / 2), plate_t)
         p -= Plane((0, plate_t - head_depth / 2, z), z_dir=(0, 1, 0)) * Cone(
@@ -174,7 +172,7 @@ def bracket(w, through):
 def hook():
     y_out = standoff + saddle_ri + saddle_t
     cy = y_out + hook_r
-    cz = hook_heel_z + 6
+    cz = hook_z
     r_mid = hook_r + hook_t / 2
     bowl = Pos(cy, cz) * Circle(hook_r + hook_t) - Pos(cy, cz) * Circle(hook_r)
     bowl -= box2(cy - 60, cy + 60, cz, cz + 60)
@@ -182,7 +180,7 @@ def hook():
     start = (cy + r_mid, cz)
     tip = (start[0] + hook_rise * sin(a), cz + hook_rise * cos(a))
     extra = bowl + bar(start, tip, hook_t) + Pos(*tip) * Circle(hook_t * 0.68)
-    return prism(hang_profile(saddle_t, extra, cz, hook_heel_z), hook_w, 1.5)
+    return prism(hang_profile(saddle_t, extra, cz), hook_w, 1.5)
 
 
 def shelf_y0():
@@ -199,9 +197,9 @@ def cheek():
     y_tip = shelf_y0() + tray_d - 8
     t = cheek_t
     arm = box2(y_in, y_tip, shelf_z - t, shelf_z)
-    brace = bar((y_in + 3, cheek_heel_z), (y_tip - t / 2, shelf_z - t / 2), t)
+    brace = bar((y_in + t / 2, cheek_low_z), (y_tip - t / 2, shelf_z - t / 2), t)
     brace -= box2(-50, 300, shelf_z, 100)
-    prof = hang_profile(saddle_t, arm + brace, cheek_heel_z, cheek_heel_z)
+    prof = hang_profile(saddle_t, arm + brace, cheek_low_z)
     for y in tab_ys():
         prof += box2(y - tab_l / 2, y + tab_l / 2, shelf_z - 1, shelf_z + tray_t - 0.4)
     return prism(prof, cheek_w, 0.6)
@@ -231,8 +229,7 @@ def rack():
         piece = bar(prev, foot, t) + bar(foot, tip, t)
         extra = piece if extra is None else extra + piece
         prev = foot
-    heel_z = rack_floor_z - 18
-    return prism(hang_profile(t, extra, heel_z, heel_z, 6.0), rack_w, 0.6)
+    return prism(hang_profile(t, extra, -dowel_pitch - back_leg), rack_w, 0.6)
 
 
 def clip():
@@ -241,7 +238,7 @@ def clip():
     catch = box2(y_out - 1, y_c + catch_t, catch_z - 5, catch_z)
     catch += box2(y_c, y_c + catch_t, catch_z - 5, catch_z + catch_h - catch_t / 2)
     catch += Pos(y_c + catch_t / 2, catch_z + catch_h - catch_t / 2) * Circle(catch_t / 2)
-    prof = hang_profile(saddle_t, box2(y_out - 2, y_out, -50, -40), clip_heel_z, clip_heel_z)
+    prof = hang_profile(saddle_t, box2(y_out - 2, y_out, -50, -40), -dowel_pitch - back_leg)
     return prism(prof + catch, clip_w, 0.6)
 
 
