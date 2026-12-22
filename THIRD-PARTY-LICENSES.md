@@ -44,3 +44,11 @@ Each component retains its original license.
 - **Note**: The GPL-3.0 license applies only to the cloned contents.
   It does not extend to the rest of this repository, which is MIT-licensed.
   Do not copy GPL-3.0-licensed code from the clone into MIT-licensed files.
+
+## WebXR Input Profiles, generic hand model
+
+- **What**: Rigged hand model, posed by `models/middle_finger_hook.py`
+- **Author**: Amazon / Immersive Web
+- **License**: MIT
+- **Source**: https://github.com/immersive-web/webxr-input-profiles
+- **Included in**: `models/third_party/webxr-generic-hand/`

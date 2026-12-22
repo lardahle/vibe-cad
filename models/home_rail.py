@@ -5,7 +5,8 @@ carry the same dock face. Every attachment has the same key on its back: push it
 into the dock's upper window and drop it about 10 mm, and a tongue locks behind
 the dock face while a peg below stops it twisting. Lift to remove.
 
-The look is plain square blocks with small chamfers and one eight-sided peg.
+The look is plain square blocks with small chamfers; the hooks are a dipped arch
+with a ball on the end.
 
 Axes as installed: X along the rail, Y out from the wall (wall is Y = 0),
 Z up, with the upper dowel axis at Z = 0. All dimensions in mm.
@@ -58,17 +59,16 @@ back_t = 7.0            # attachment back plate
 back_gap = 0.2          # back plate to dock face
 back_top = -14.0
 
-# peg hook
-peg_reach = 44.0        # back plate to the start of the knob
-peg_rise = 12.0         # height gained over the peg, so things hang towards the wall
-peg_root_z = -56.0
-peg_w = 15.0
-peg_h = (15.0, 11.0)    # height at the root and at the tip
-peg_ch = 3.6            # makes the peg eight-sided
-knob_h = 19.0
-knob_l = 10.0
-knob_ch = 3.4
+# hook: an arch that dips so straps settle in it, with a ball on the end
 hook_plate_z = -78.0
+arch_reach = 47.0       # back plate to the end of the arch
+arch_top = -40.0
+arch_low = (-68.0, -53.0)       # underside at the plate and at the ball
+dip_r = 26.0
+dip_c = (19.0, -28.0)   # centre of the dip, out from the plate and up
+arch_ch = 2.4
+ball_r = 12.5
+ball_c = (48.0, -44.0)
 
 # shelf
 cheek_t = 6.0
@@ -243,21 +243,17 @@ def bracket(through):
     return cut_dock_face(p)
 
 
-def tapered(p, q, h0, h1):
-    """Four-sided profile along p-q, h0 high at p and h1 at q."""
-    d = (q - p).normalized()
-    n = Vector(-d.Y, d.X)
-    return make_face(Polyline(p + n * h0 / 2, q + n * h1 / 2, q - n * h1 / 2, p - n * h0 / 2, close=True))
-
-
 def hook():
-    root = Vector(back_y() - 3, peg_root_z)
-    tip = Vector(back_y() + peg_reach, peg_root_z + peg_rise)
-    d = (tip - root).normalized()
-    shaft = prism(tapered(root, tip, *peg_h), peg_w, peg_ch)
-    knob = prism(tapered(tip - d * knob_l * 0.35, tip + d * knob_l * 0.65, knob_h, knob_h), key_w, knob_ch)
-    drop = (key_w - peg_w) / 2          # shaft rests on the bed with the plate
-    return prism(back_plate(hook_plate_z), key_w) + Pos(-drop, 0, 0) * shaft + knob + key()
+    b = back_y()
+    arch = make_face(Polyline((b - 3, arch_top), (b + arch_reach, arch_top),
+                              (b + arch_reach, arch_low[1]), (b - 3, arch_low[0]), close=True))
+    arch -= Pos(b + dip_c[0], dip_c[1]) * Circle(dip_r)
+    # the ball gets a flat level with the plate's side, which is what sits on the bed,
+    # and a tiny one on top so the mesh has no pinched point there
+    ball = Pos(0, b + ball_c[0], ball_c[1]) * Rotation(0, 90, 0) * Sphere(ball_r)
+    lo, hi = -key_w / 2, ball_r - 0.2
+    ball &= Pos((lo + hi) / 2, b + ball_c[0], ball_c[1]) * Box(hi - lo, 3 * ball_r, 3 * ball_r)
+    return prism(back_plate(hook_plate_z), key_w) + prism(arch, key_w, arch_ch) + ball + key()
 
 
 def shelf_y0():
