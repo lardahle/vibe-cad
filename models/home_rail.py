@@ -5,6 +5,8 @@ carry the same dock face. Every attachment has the same key on its back: push it
 into the dock's upper window and drop it about 10 mm, and a tongue locks behind
 the dock face while a peg below stops it twisting. Lift to remove.
 
+The look is plain square blocks with small chamfers and one eight-sided peg.
+
 Axes as installed: X along the rail, Y out from the wall (wall is Y = 0),
 Z up, with the upper dowel axis at Z = 0. All dimensions in mm.
 Run: python home_rail.py [output_dir]
@@ -22,8 +24,8 @@ cup_clear = 0.35        # radial clearance, dowel in wall bracket
 saddle_clear = 0.5      # radial clearance, dowel in attachment saddle
 standoff = 21.0         # wall to dowel axis
 dowel_len = 914.4       # 36 in dowel, only used for the preview
-edge = 1.0              # chamfer on the flat faces
-blend = 5.0             # radius that fills inside corners
+edge = 0.8              # chamfer on the flat faces
+blend = 3.0             # radius that fills inside corners
 
 # wall brackets
 plate_t = 6.0
@@ -56,12 +58,17 @@ back_t = 7.0            # attachment back plate
 back_gap = 0.2          # back plate to dock face
 back_top = -14.0
 
-# hook
-hook_z = -66.0          # centre of the hook bowl
-hook_r = 15.0           # inside radius of the hook
-hook_t = 7.0             # same as the back plate, so the bowl runs straight into it
-hook_rise = 16.0
-hook_lean = 18.0        # degrees the tip leans outward
+# peg hook
+peg_reach = 44.0        # back plate to the start of the knob
+peg_rise = 12.0         # height gained over the peg, so things hang towards the wall
+peg_root_z = -56.0
+peg_w = 15.0
+peg_h = (15.0, 11.0)    # height at the root and at the tip
+peg_ch = 3.6            # makes the peg eight-sided
+knob_h = 19.0
+knob_l = 10.0
+knob_ch = 3.4
+hook_plate_z = -78.0
 
 # shelf
 cheek_t = 6.0
@@ -76,6 +83,7 @@ shelf_z = -18.0         # underside of the tray
 cheek_span = 150.0      # centre to centre
 tab_l = 14.0
 tab_clear = 0.3
+tray_r = 3.0
 tab_inset = 22.0        # tab centre from the front and back of the tray
 
 # sunglasses rack
@@ -96,7 +104,7 @@ bin_h = 160.0
 bin_top = -3.0
 bin_wall = 2.0
 bin_floor = 2.4
-bin_r = 22.0
+bin_r = 6.0
 bin_hole = (62.0, 38.0)
 catch_gap = 2.8
 catch_t = 4.0
@@ -188,19 +196,21 @@ def cut_dock_face(p):
     return p
 
 
+def saddle_block(z, ro):
+    """Square block over a dowel whose axis is at height z."""
+    return box2(standoff - ro, standoff + ro, z, z + ro - 1.5)
+
+
 def dock_profile():
-    """Face plate with an open saddle over each dowel."""
-    t = saddle_t
-    y_in = spine_y()
-    y_mid = standoff - saddle_ri - t / 2          # rear leg centreline
+    """Face plate with a square, open saddle over each dowel."""
+    ro = saddle_ri + saddle_t
     low = -dowel_pitch + lower_gap
-    body = box2(y_in, y_in + t, face_bottom, 0)
-    for z, leg_end in ((0, -back_leg), (low, -dowel_pitch - back_leg)):
-        body += Pos(standoff, z) * Circle(saddle_ri + t) - box2(-60, 200, z - 60, z)
-        body += box2(y_mid - t / 2, y_mid + t / 2, leg_end, z)
-        body += Pos(y_mid, leg_end) * Circle(t / 2)
-    body = soften(body)
-    for z, end in ((0, -back_leg - t), (low, -dowel_pitch - back_leg - t)):
+    y_in, y_rear = spine_y(), standoff - ro
+    leg = back_leg + 3.5
+    body = box2(y_in, face_y(), face_bottom, 0)
+    for z, leg_end in ((0, -leg), (low, -dowel_pitch - leg)):
+        body += saddle_block(z, ro) + box2(y_rear, y_rear + saddle_t, leg_end, z)
+    for z, end in ((0, -leg - 1), (low, face_bottom - 1)):
         body -= Pos(standoff, z) * Circle(saddle_ri)
         body -= box2(standoff - saddle_ri, y_in, end, z)
     return body
@@ -218,10 +228,10 @@ def bracket(through):
     prof = box2(0, plate_t, -dowel_pitch - plate_out, plate_out)
     bore = None
     for z in (0, -dowel_pitch):
-        prof += Pos(standoff, z) * Circle(ro) + box2(0, standoff, z - ro * 0.4, z + ro * 0.4)
+        prof += box2(standoff - ro, standoff + ro, z - ro + 1.5, z + ro - 1.5)
         hole = Pos(standoff, z) * Circle(ri)
         bore = hole if bore is None else bore + hole
-    prof = soften(prof, 4.0) + box2(spine_y(), face_y(), face_bottom, 0)
+    prof += box2(spine_y(), face_y(), face_bottom, 0)
     p = prism(prof, w)
     depth = w if through else w - end_cap
     p -= extrude(Plane.YZ.offset(w / 2 - depth) * bore, depth, dir=(1, 0, 0))
@@ -233,17 +243,21 @@ def bracket(through):
     return cut_dock_face(p)
 
 
+def tapered(p, q, h0, h1):
+    """Four-sided profile along p-q, h0 high at p and h1 at q."""
+    d = (q - p).normalized()
+    n = Vector(-d.Y, d.X)
+    return make_face(Polyline(p + n * h0 / 2, q + n * h1 / 2, q - n * h1 / 2, p - n * h0 / 2, close=True))
+
+
 def hook():
-    cy = back_y() + hook_r
-    cz = hook_z
-    r_mid = hook_r + hook_t / 2
-    bowl = Pos(cy, cz) * Circle(hook_r + hook_t) - Pos(cy, cz) * Circle(hook_r)
-    bowl -= box2(cy - 60, cy + 60, cz, cz + 60)
-    a = radians(hook_lean)
-    start = (cy + r_mid, cz)
-    tip = (start[0] + hook_rise * sin(a), cz + hook_rise * cos(a))
-    extra = bowl + bar(start, tip, hook_t) + Pos(*tip) * Circle(hook_t * 0.68)
-    return prism(back_plate(cz) + extra, key_w) + key()
+    root = Vector(back_y() - 3, peg_root_z)
+    tip = Vector(back_y() + peg_reach, peg_root_z + peg_rise)
+    d = (tip - root).normalized()
+    shaft = prism(tapered(root, tip, *peg_h), peg_w, peg_ch)
+    knob = prism(tapered(tip - d * knob_l * 0.35, tip + d * knob_l * 0.65, knob_h, knob_h), key_w, knob_ch)
+    drop = (key_w - peg_w) / 2          # shaft rests on the bed with the plate
+    return prism(back_plate(hook_plate_z), key_w) + Pos(-drop, 0, 0) * shaft + knob + key()
 
 
 def shelf_y0():
@@ -271,9 +285,9 @@ def cheek():
 def tray():
     y0 = shelf_y0()
     c = Pos(0, y0 + tray_d / 2, shelf_z)
-    p = c * extrude(RectangleRounded(tray_w, tray_d, 12), tray_rim)
+    p = c * extrude(RectangleRounded(tray_w, tray_d, tray_r), tray_rim)
     p -= c * Pos(0, 0, tray_t) * extrude(
-        RectangleRounded(tray_w - 2 * tray_wall, tray_d - 2 * tray_wall, 12 - tray_wall), tray_rim)
+        RectangleRounded(tray_w - 2 * tray_wall, tray_d - 2 * tray_wall, tray_r - tray_wall), tray_rim)
     p = chamfer(p.faces().sort_by(Axis.Z)[0].edges(), 0.8)
     for x in (-cheek_span / 2, cheek_span / 2):
         for y in tab_ys():
