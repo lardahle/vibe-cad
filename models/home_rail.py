@@ -49,6 +49,7 @@ face_bottom = -82.0
 # key: shared by every attachment. Tune key_clear if the fit is loose or tight.
 key_w = 18.0
 key_clear = 0.3         # each side, key to window
+bridge_sag = 0.4        # extra room under the bridged side of the windows, up on the bed
 key_seat = -34.0        # the neck rests here, on the lower edge of the window
 key_neck = 8.0
 key_drop = 9.0          # how far the tongue hangs behind the face
@@ -199,16 +200,17 @@ def back_plate(bottom, top=back_top):
 
 def cut_dock_face(p):
     """Windows for the key, plus the space the tongue needs behind the face."""
-    w = key_w + 2 * key_clear
+    w = key_w + 2 * key_clear + bridge_sag
+    x = bridge_sag / 2
     y_b, y_f = spine_y(), face_y()
     top = key_seat + key_neck + key_lift + 0.6
-    p -= Pos(0, (y_b + y_f) / 2, (key_seat + top) / 2) * Box(w, saddle_t + 1, top - key_seat)
+    p -= Pos(x, (y_b + y_f) / 2, (key_seat + top) / 2) * Box(w, saddle_t + 1, top - key_seat)
     y_o = y_b - key_wedge[0] - key_t - 0.6
     z_e = key_seat - key_drop - 0.6
-    p -= Pos(0, (y_o + y_b) / 2, (z_e + top) / 2) * Box(w, y_b - y_o, top - z_e)
+    p -= Pos(x, (y_o + y_b) / 2, (z_e + top) / 2) * Box(w, y_b - y_o, top - z_e)
     lo, hi = peg_z[0] - 0.4, peg_z[1] + key_lift + 0.6
     d = peg_l + 0.5
-    p -= Pos(0, y_f - d / 2 + 0.5, (lo + hi) / 2) * Box(w, d + 1, hi - lo)
+    p -= Pos(x, y_f - d / 2 + 0.5, (lo + hi) / 2) * Box(w, d + 1, hi - lo)
     return p
 
 
