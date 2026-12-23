@@ -8,8 +8,8 @@ hooks behind the dock face, a peg below stops it twisting, and a sprung latch
 closes over the tongue so it cannot be lifted out by accident. To remove, press
 the paddle on the side of the dock towards the wall and lift.
 
-The look is plain square blocks with small chamfers; the hooks are a dipped arch
-with a ball on the end.
+The blocks are round where they wrap the dowels, with a flat face between them for
+the attachments; the hooks are a dipped arch with a ball on the end.
 
 Axes as installed: X along the rail, Y out from the wall (wall is Y = 0),
 Z up, with the upper dowel axis at Z = 0. All dimensions in mm.
@@ -40,11 +40,11 @@ head_d = 11.0           # countersunk head
 head_depth = 3.0
 end_cap = 4.0           # closed end of the cup
 
-# dock: a closed block around each dowel, with the face that takes the key
+# dock: a round block around each dowel, with the face that takes the key
 dock_w = 32.0
 saddle_t = 7.0          # also the thickness of the dock face
 lower_play = 1.0        # extra room above and below the lower dowel
-face_bottom = -82.0
+face_bottom = -dowel_pitch     # the flat face ends where the lower block curves away
 
 # key: shared by every attachment. Tune key_clear if the fit is loose or tight.
 key_w = 18.0
@@ -63,15 +63,17 @@ latch_gap = 0.7         # leaf to the back of the tongue
 latch_over = 3.2        # how far the head reaches over the tongue
 latch_play = (0.4, 0.8)  # head to tongue, head to upper block
 latch_root = 2.0        # gusset where the leaf stands
-paddle = 11.0           # how far the release sticks out of the dock's side
-peg_z = (-76.0, -69.0)
+paddle = 11.0           # how far the round release sticks out of the dock's side
+paddle_r = 3.5
+peg_z = (-67.0, -60.0)
 peg_l = 4.0
 back_t = 7.0            # attachment back plate
 back_gap = 0.2          # back plate to dock face
 back_top = -14.0
+back_r = 5.0            # rounds the front corners of the back plate
 
 # hook: an arch that dips so straps settle in it, with a ball on the end
-hook_plate_z = -78.0
+hook_plate_z = -73.0
 arch_reach = 47.0       # back plate to the end of the arch
 arch_top = -40.0
 arch_low = (-68.0, -53.0)       # underside at the plate and at the ball
@@ -195,7 +197,11 @@ def key(x=0):
 
 
 def back_plate(bottom, top=back_top):
-    return box2(face_y() + back_gap, back_y(), bottom, top)
+    y_0, y_1, r = face_y() + back_gap, back_y(), back_r
+    return make_face([
+        Line((y_1, bottom + r), (y_1, top - r)), RadiusArc((y_1, top - r), (y_1 - r, top), -r),
+        Line((y_1 - r, top), (y_0, top)), Line((y_0, top), (y_0, bottom)),
+        Line((y_0, bottom), (y_1 - r, bottom)), RadiusArc((y_1 - r, bottom), (y_1, bottom + r), -r)])
 
 
 def cut_dock_face(p):
@@ -215,9 +221,8 @@ def cut_dock_face(p):
 
 
 def block(z):
-    """Square block around a dowel whose axis is at height z."""
-    ro = saddle_ri + saddle_t
-    return box2(standoff - ro, standoff + ro, z - ro + 1.5, z + ro - 1.5)
+    """Round block around a dowel whose axis is at height z."""
+    return Pos(standoff, z) * Circle(saddle_ri + saddle_t)
 
 
 def latch():
@@ -226,15 +231,16 @@ def latch():
     y_t = spine_y() - key_wedge[0] - key_t      # back of the tongue
     y_f = y_t - latch_gap
     y_r = y_f - latch_t
-    z_0, z_1 = -dowel_pitch + ro - 1.5, -ro + 1.5 - latch_play[1]
+    z_0, z_1 = -dowel_pitch + ro, -ro - 0.4     # low enough to swing back under the block
     z_h = key_seat + key_neck + latch_play[0]
     g = latch_root
     leaf = make_face(Polyline(
-        (y_r - g, z_0 - 0.5), (y_r - g, z_0), (y_r, z_0 + g), (y_r, z_1), (y_t + latch_over, z_1),
-        (y_t + latch_over, z_h), (y_f, z_h), (y_f, z_0 + g), (y_f + g, z_0), (y_f + g, z_0 - 0.5), close=True))
-    part = prism(leaf, dock_w, 0)
-    press = prism(box2(y_r, y_t + latch_over, z_h, z_1), paddle + 1, 0)
-    return part + Pos(dock_w / 2 + (paddle - 1) / 2, 0, 0) * press
+        (y_r - g, z_0 - 2), (y_r - g, z_0), (y_r, z_0 + g), (y_r, z_1), (y_t + latch_over, z_1),
+        (y_t + latch_over, z_h), (y_f, z_h), (y_f, z_0 + g), (y_f + g, z_0), (y_f + g, z_0 - 2), close=True))
+    # the head follows the round underside of the upper block
+    leaf -= Pos(standoff, 0) * Circle(ro + latch_play[1])
+    press = Pos((y_r + y_t + latch_over) / 2, z_h + paddle_r) * Circle(paddle_r)
+    return prism(leaf, dock_w, 0) + Pos(dock_w / 2 + (paddle - 1) / 2, 0, 0) * prism(press, paddle + 1, 0)
 
 
 def dock_profile():
@@ -253,10 +259,11 @@ def dock():
 def bracket(through):
     w = dock_w
     ri = dowel_d / 2 + cup_clear
+    ro = saddle_ri + saddle_t
     prof = box2(0, plate_t, -dowel_pitch - plate_out, plate_out)
     bore = None
     for z in (0, -dowel_pitch):
-        prof += block(z)     # same outline as the dock
+        prof += block(z) + box2(0, standoff, z - ro, z + ro)     # round in front, solid to the wall
         hole = Pos(standoff, z) * Circle(ri)
         bore = hole if bore is None else bore + hole
     prof += box2(spine_y(), face_y(), face_bottom, 0)
