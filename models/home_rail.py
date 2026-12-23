@@ -1,9 +1,12 @@
 """Home rail: an original modular wall rail on two wooden dowels.
 
-Docks drop over both dowels and slide anywhere along them. The wall brackets
-carry the same dock face. Every attachment has the same key on its back: push it
-into the dock's upper window and drop it about 10 mm, and a tongue locks behind
-the dock face while a peg below stops it twisting. Lift to remove.
+Docks wrap around both dowels, so they cannot be lifted off. Thread them on from
+the end before the end brackets go up; they slide anywhere along the dowels. The
+wall brackets carry the same dock face. Every attachment has the same key on its
+back: push it into the dock's upper window and drop it about 10 mm. A tongue
+hooks behind the dock face, a peg below stops it twisting, and a sprung latch
+closes over the tongue so it cannot be lifted out by accident. To remove, press
+the paddle on the side of the dock towards the wall and lift.
 
 The look is plain square blocks with small chamfers; the hooks are a dipped arch
 with a ball on the end.
@@ -37,11 +40,10 @@ head_d = 11.0           # countersunk head
 head_depth = 3.0
 end_cap = 4.0           # closed end of the cup
 
-# dock: saddles over the dowels, with the face that takes the key
+# dock: a closed block around each dowel, with the face that takes the key
 dock_w = 32.0
 saddle_t = 7.0          # also the thickness of the dock face
-back_leg = 6.0          # how far the rear legs drop below the dowel axes
-lower_gap = 1.5         # extra room above the lower dowel, so the upper one carries
+lower_play = 1.0        # extra room above and below the lower dowel
 face_bottom = -82.0
 
 # key: shared by every attachment. Tune key_clear if the fit is loose or tight.
@@ -53,6 +55,14 @@ key_drop = 9.0          # how far the tongue hangs behind the face
 key_t = 6.5             # tongue thickness
 key_wedge = (0.15, 0.7)  # gap behind the face at the root and at the tip
 key_lift = 9.4          # lift needed to free the tongue
+# latch: a leaf standing on the lower block, with a head that fills the gap
+# between the tongue and the upper block, so a lift is stopped in compression
+latch_t = 2.0
+latch_gap = 0.7         # leaf to the back of the tongue
+latch_over = 3.2        # how far the head reaches over the tongue
+latch_play = (0.4, 0.8)  # head to tongue, head to upper block
+latch_root = 2.0        # gusset where the leaf stands
+paddle = 11.0           # how far the release sticks out of the dock's side
 peg_z = (-76.0, -69.0)
 peg_l = 4.0
 back_t = 7.0            # attachment back plate
@@ -173,7 +183,7 @@ def key_profile():
     y_o = y_b - root - key_t
     z_t, z_s, z_e = key_seat + key_neck, key_seat, key_seat - key_drop
     tongue = make_face(Polyline(
-        (y_o, z_t - 2), (y_o + 2, z_t), (y_f + 1, z_t), (y_f + 1, z_s), (y_b - root, z_s),
+        (y_o, z_t - 0.8), (y_o + 0.8, z_t), (y_f + 1, z_t), (y_f + 1, z_s), (y_b - root, z_s),
         (y_b - tip, z_e), (y_o + 1.5, z_e), (y_o, z_e + 1.5), close=True))
     return tongue + box2(y_f - peg_l, y_f + 1, *peg_z)
 
@@ -202,39 +212,49 @@ def cut_dock_face(p):
     return p
 
 
-def saddle_block(z, ro):
-    """Square block over a dowel whose axis is at height z."""
-    return box2(standoff - ro, standoff + ro, z, z + ro - 1.5)
+def block(z):
+    """Square block around a dowel whose axis is at height z."""
+    ro = saddle_ri + saddle_t
+    return box2(standoff - ro, standoff + ro, z - ro + 1.5, z + ro - 1.5)
+
+
+def latch():
+    """Sprung leaf with its head over the tongue, and the paddle that frees it."""
+    ro = saddle_ri + saddle_t
+    y_t = spine_y() - key_wedge[0] - key_t      # back of the tongue
+    y_f = y_t - latch_gap
+    y_r = y_f - latch_t
+    z_0, z_1 = -dowel_pitch + ro - 1.5, -ro + 1.5 - latch_play[1]
+    z_h = key_seat + key_neck + latch_play[0]
+    g = latch_root
+    leaf = make_face(Polyline(
+        (y_r - g, z_0 - 0.5), (y_r - g, z_0), (y_r, z_0 + g), (y_r, z_1), (y_t + latch_over, z_1),
+        (y_t + latch_over, z_h), (y_f, z_h), (y_f, z_0 + g), (y_f + g, z_0), (y_f + g, z_0 - 0.5), close=True))
+    part = prism(leaf, dock_w, 0)
+    press = prism(box2(y_r, y_t + latch_over, z_h, z_1), paddle + 1, 0)
+    return part + Pos(dock_w / 2 + (paddle - 1) / 2, 0, 0) * press
 
 
 def dock_profile():
-    """Face plate with a square, open saddle over each dowel."""
-    ro = saddle_ri + saddle_t
-    low = -dowel_pitch + lower_gap
-    y_in, y_rear = spine_y(), standoff - ro
-    leg = back_leg + 3.5
-    body = box2(y_in, face_y(), face_bottom, 0)
-    for z, leg_end in ((0, -leg), (low, -dowel_pitch - leg)):
-        body += saddle_block(z, ro) + box2(y_rear, y_rear + saddle_t, leg_end, z)
-    for z, end in ((0, -leg - 1), (low, face_bottom - 1)):
-        body -= Pos(standoff, z) * Circle(saddle_ri)
-        body -= box2(standoff - saddle_ri, y_in, end, z)
-    return body
+    body = box2(spine_y(), face_y(), face_bottom, 0) + block(0) + block(-dowel_pitch)
+    body -= Pos(standoff, 0) * Circle(saddle_ri)
+    for dz in (-lower_play, lower_play):
+        body -= Pos(standoff, dz - dowel_pitch) * Circle(saddle_ri)
+    return body - Pos(standoff, -dowel_pitch) * Rectangle(2 * saddle_ri, 2 * lower_play)
 
 
 # ----------------------------------------------------------------------- parts
 def dock():
-    return cut_dock_face(prism(dock_profile(), dock_w))
+    return cut_dock_face(prism(dock_profile(), dock_w)) + latch()
 
 
 def bracket(through):
     w = dock_w
     ri = dowel_d / 2 + cup_clear
-    ro = saddle_ri + saddle_t     # same outline as the dock
     prof = box2(0, plate_t, -dowel_pitch - plate_out, plate_out)
     bore = None
     for z in (0, -dowel_pitch):
-        prof += box2(standoff - ro, standoff + ro, z - ro + 1.5, z + ro - 1.5)
+        prof += block(z)     # same outline as the dock
         hole = Pos(standoff, z) * Circle(ri)
         bore = hole if bore is None else bore + hole
     prof += box2(spine_y(), face_y(), face_bottom, 0)
@@ -246,7 +266,7 @@ def bracket(through):
         p -= extrude(axis * Circle(screw_d / 2), plate_t)
         p -= Plane((0, plate_t - head_depth / 2, z), z_dir=(0, 1, 0)) * Cone(
             screw_d / 2, head_d / 2, head_depth)
-    return cut_dock_face(p)
+    return cut_dock_face(p) + latch()
 
 
 def arch_part(reach):
