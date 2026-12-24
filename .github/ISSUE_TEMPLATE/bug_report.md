@@ -20,7 +20,7 @@ What should have happened.
 - OS: [e.g. macOS 15, Ubuntu 24.04]
 - Python version: [e.g. 3.12]
 - `cad --version`: [e.g. 0.11.30]
-- Printer: [e.g. Bambu Lab A1]
+- Printer: [e.g. Prusa CORE One, Prusa MK4, Bambu Lab H3C]
 
 **Error output**
 ```

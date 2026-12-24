@@ -16,6 +16,6 @@ How will it be used?
 If yes, describe the sensors/LEDs/motors/etc. This might become a PCBA project.
 
 **Printer and settings**
-- Printer: [e.g. Bambu Lab A1]
+- Printer: [e.g. Prusa CORE One, Prusa MK4, Bambu Lab H3C]
 - Material: [e.g. PLA, PETG]
 - Any constraints: [e.g. must fit in 200x200mm, needs supports]
