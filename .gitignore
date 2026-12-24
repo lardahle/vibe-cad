@@ -14,6 +14,9 @@ venv/
 .mcp.json
 .claude/skills/
 
+# This copy's own instructions, such as its default printer
+CLAUDE.local.md
+
 # Optional reference clone
 reference/
 

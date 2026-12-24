@@ -28,8 +28,7 @@ hardware design.
 ## Supported platforms
 
 - **macOS** and **Linux** (the setup script is bash).
-- Windows: not yet supported by the setup script. text-to-cad has a PowerShell
-  installer; build123d-mcp can be installed manually.
+- **Windows** 10 and 11, 64-bit (`setup.cmd`, no administrator rights needed).
 
 ## Supported printers
 
@@ -38,10 +37,15 @@ hardware design.
 | Prusa CORE One | 250 × 220 × 270 mm | PrusaSlicer | Prusa Connect, PrusaLink or USB drive |
 | Prusa MK4 | 250 × 210 × 220 mm | PrusaSlicer | Prusa Connect, PrusaLink or USB drive |
 | Bambu Lab H3C | 330 × 320 × 325 mm | OrcaSlicer | Bambu Connect |
+| Bambu Lab X1 Carbon | 256 × 256 × 256 mm | Bambu Studio | Bambu Studio |
 
 Tell Claude which one a part is for. If you don't, it keeps the part small
-enough to fit all three. To use another printer, add it to the table in
+enough to fit all of them. To use another printer, add it to the table in
 `CLAUDE.md`.
+
+To make one printer the default for your copy, put your instructions in
+`CLAUDE.local.md` (not committed). `printers/x1c.md` is a ready-made one for the
+X1 Carbon.
 
 ## Prerequisites
 
@@ -51,7 +55,9 @@ enough to fit all three. To use another printer, add it to the table in
 - **[PrusaSlicer](https://www.prusa3d.com/prusaslicer/)** — for slicing on
   Prusa printers. Add your printer in the Configuration Wizard.
 - **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer/releases)** — for
-  slicing on Bambu Lab printers (text-to-cad's `print3d` skill drives it)
+  slicing on the H3C (text-to-cad's `print3d` skill drives it)
+- **[Bambu Studio](https://bambulab.com/en/download/studio)** — for slicing and
+  printing on the X1 Carbon
 - **[Bambu Connect](https://wiki.bambulab.com/en/software/bambu-connect)** —
   for sending prints to Bambu Lab printers (optional, Windows/macOS)
 
@@ -62,6 +68,13 @@ git clone https://github.com/lardahle/vibe-cad.git
 cd vibe-cad
 ./setup.sh
 ```
+
+On Windows, [download the zip](https://github.com/lardahle/vibe-cad/archive/refs/heads/main.zip),
+extract it to a folder outside OneDrive, and double-click `setup.cmd`. For an
+X1 Carbon as the default printer, run `.\setup.cmd -Printer X1C` in that folder
+instead. The Windows script does steps 1 to 4 below, but adds the text-to-cad
+skills to this folder only. It also builds a test part, offers to install Claude
+Code, and adds a desktop shortcut.
 
 The setup script:
 1. Installs `uv` if not present
@@ -89,7 +102,9 @@ After setup, open Claude Code in this directory and describe a part:
 ```
 vibe-cad/
 ├── CLAUDE.md              # Agent instructions
-├── setup.sh               # One-command install
+├── setup.sh               # One-command install (macOS, Linux)
+├── setup.cmd, setup.ps1   # The same for Windows
+├── printers/              # Ready-made default-printer instructions
 ├── models/                # Your models go here
 │   └── output/            # Exported STL/3MF files
 │       └── .gitkeep
