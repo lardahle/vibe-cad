@@ -73,7 +73,7 @@ On Windows, [download the zip](https://github.com/lardahle/vibe-cad/archive/refs
 extract it to a folder outside OneDrive, and double-click `setup.cmd`. For an
 X1 Carbon as the default printer, run `.\setup.cmd -Printer X1C` in that folder
 instead. The Windows script does steps 1 to 4 below, but adds the text-to-cad
-skills to this folder only. It also builds a test part, offers to install Claude
+skills to this folder only. It also builds an example part, offers to install Claude
 Code, and adds a desktop shortcut.
 
 The setup script:

@@ -157,6 +157,25 @@ function Test-Setup {
     Say 'Built models\output\setup-test.stl'
 }
 
+function Build-Example {
+    Step 'Building the example cable clip (downloads the rest of the CAD engine once)'
+    # Not fatal: cad fetches what is missing the next time it is used.
+    $status = (cad server status | Out-String)
+    $wasRunning = ($LASTEXITCODE -eq 0) -and ($status -match 'engine server')
+    try {
+        Invoke-Tool 'Starting the cad server' { cad server start }
+        $built = (cad run (Join-Path $Root 'models\cable_clip.py') | Out-String)
+        Say $built.Trim()
+        $id = [regex]::Match($built, 'id: ([0-9a-f-]{36})').Groups[1].Value
+        if (-not $id) { throw 'The example did not build.' }
+        Invoke-Tool 'Exporting the example' { cad model export $id (Join-Path $Root 'models\output\cable-clip.3mf') }
+    } catch {
+        Write-Warning "$($_.Exception.Message) Setup continues. Claude can sort this out later."
+    } finally {
+        if (-not $wasRunning) { cad server stop }
+    }
+}
+
 function Install-ClaudeCode {
     if ($SkipClaude) { return }
     Step 'Claude Code'
@@ -200,6 +219,7 @@ try {
     Install-TextToCadSkills
     Set-DefaultPrinter
     Test-Setup
+    Build-Example
     Install-ClaudeCode
     $hasShortcut = Add-DesktopShortcut
 
