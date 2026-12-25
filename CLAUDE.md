@@ -18,7 +18,8 @@ Help the user design 3D-printable parts by describing them in plain language.
 - **Quick model from a description**: use text-to-cad's `cad` skill.
 - **Iterative parametric design with measurement**: use build123d-mcp.
 - **Slicing and printing**: see [Printers](#printers). Use PrusaSlicer for the
-  Prusa printers and text-to-cad's `print3d` skill for the Bambu Lab H3C.
+  Prusa printers, Bambu Studio for the X1 Carbon, and text-to-cad's `print3d`
+  skill for the Bambu Lab H3C.
 
 ## Modeling conventions
 
@@ -45,10 +46,12 @@ Help the user design 3D-printable parts by describing them in plain language.
 | Prusa CORE One | 250 × 220 × 270 mm | PrusaSlicer | Enclosed. The CORE One L is a different, larger printer. |
 | Prusa MK4 | 250 × 210 × 220 mm | PrusaSlicer | Open frame: an enclosure is recommended for ASA, ABS and PC. |
 | Bambu Lab H3C | 330 × 320 × 325 mm | OrcaSlicer | 9-tool changer: multi-material prints if several filaments are loaded. |
+| Bambu Lab X1 Carbon | 256 × 256 × 256 mm | Bambu Studio | Enclosed. The front-left 18 × 28 mm of the bed is reserved. Several filaments only with an AMS. |
 
 - If the user has not said which printer a part is for, keep it within
-  **250 × 210 × 220 mm**, which fits all three. If it has to be larger, ask
+  **250 × 210 × 220 mm**, which fits all of them. If it has to be larger, ask
   which printer they will use.
+- If `CLAUDE.local.md` names a default printer, use that one instead.
 - Assume one material on the Prusas unless the user says they have an MMU3.
 
 ### Slicing for a Prusa
@@ -82,6 +85,18 @@ folder.
 - The user sends the file and starts the print, through Prusa Connect,
   PrusaLink or a USB drive. Never ask for API keys or passwords, and do not
   report a print as started.
+
+### Printing on the X1 Carbon
+
+Export a 3MF, check its size against the table, and open it in Bambu Studio.
+The user picks their presets, slices and prints there. On Windows, if 3MF files
+do not open in Bambu Studio, start it with the file:
+
+```powershell
+& "$env:ProgramFiles\Bambu Studio\bambu-studio.exe" (Resolve-Path models\output\part.3mf)
+```
+
+Never ask for access codes, and do not report a print as started.
 
 ## PCBA ideas
 
